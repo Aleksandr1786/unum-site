@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UNUM — Капсульный ремонт квартир под ключ</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..900&family=Manrope:wght@300..800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-primary: #0D0D0D;
+            --bg-secondary: #141414;
+            --bg-card: rgba(28, 28, 28, 0.6);
+            --accent: #FF6B35;
+            --accent-light: #FF8C5A;
+            --accent-dark: #E55A2B;
+            --accent-glow: rgba(255, 107, 53, 0.6);
+            --text-primary: #F5F5F5;
+            --text-secondary: #A0A0A0;
+            --text-muted: #6B6B6B;
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --glass-bg: rgba(28, 28, 28, 0.4);
+            --glass-border: rgba(255, 107, 53, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+
+        body {
+            font-family: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.6;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            cursor: none;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.015'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Улучшенный кастомный курсор с магнитным эффектом */
+        .custom-cursor {
+            width: 24px; height: 24px;
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 10000;
+            transition: width 0.3s, height 0.3s, border-color 0.3s, transform 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            mix-blend-mode: difference;
+            will-change: transform;
+        }
+        .custom-cursor-dot {
+            width: 5px; height: 5px;
+            background: var(--accent);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 10001;
+            will-change: transform;
+        }
+        .custom-cursor.hover {
+            width: 60px; height: 60px;
+            border-color: var(--accent-light);
+            background: rgba(255, 107, 53, 0.05);
+            mix-blend-mode: normal;
+        }
+        .custom-cursor.magnetic {
+            transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), width 0.3s, height 0.3s;
+        }
+
+        /* ==================== 3D ПОРТАЛ (УЛУЧШЕННЫЙ) ==================== */
+        #portalContainer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100vh;
+            z-index: 2000;
+            background: #040408;
+            transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), visibility 1s;
+        }
+        #portalContainer.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        #portalCanvas { display: block; width: 100%; height: 100%; }
+
+        .portal-ui {
+            position: fixed;
+            bottom: 55px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 2001;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            pointer-events: none;
+            transition: opacity 0.7s;
+        }
+        .portal-hint {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 13px;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            transition: all 0.5s;
+        }
+        .portal-hint.pulse { animation: hintPulse 2.5s ease-in-out infinite; }
+        @keyframes hintPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        .portal-skip {
+            pointer-events: all;
+            background: rgba(255, 107, 53, 0.1);
+            border: 1px solid rgba(255, 107, 53, 0.3);
+            color: rgba(255, 255, 255, 0.8);
+            padding: 10px 28px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            cursor: pointer;
+            backdrop-filter: blur(15px);
+            transition: all 0.35s;
+        }
+        .portal-skip:hover {
+            background: rgba(255, 107, 53, 0.2);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(255, 107, 53, 0.25);
+        }
+        .portal-fin-btn {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            z-index: 2002;
+            pointer-events: none;
+            transition: transform 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .portal-fin-btn.show { transform: translateX(-50%) scale(1); pointer-events: all; }
+        .portal-fin-btn button {
+            background: linear-gradient(135deg, #E55A2B, #FF6B35);
+            color: #fff;
+            border: none;
+            padding: 18px 44px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            cursor: pointer;
+            box-shadow: 0 20px 60px rgba(255, 107, 53, 0.4);
+            transition: all 0.35s;
+            animation: btnGlow 2s ease-in-out infinite;
+        }
+        @keyframes btnGlow {
+            0%, 100% { box-shadow: 0 20px 60px rgba(255, 107, 53, 0.4); }
+            50% { box-shadow: 0 30px 80px rgba(255, 107, 53, 0.7); }
+        }
+        .portal-fin-btn button:hover { transform: scale(1.06); }
+
+        /* ==================== ОСНОВНОЙ САЙТ ==================== */
+        #mainSite { opacity: 0; transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        #mainSite.visible { opacity: 1; }
+
+        #global-particles {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+        .g-particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent-glow);
+            transition: transform 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            will-change: transform;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+            opacity: 0.02;
+            background-image: linear-gradient(rgba(255, 107, 53, 0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 107, 53, 0.3) 1px, transparent 1px);
+            background-size: 60px 60px;
+            animation: gridShift 25s linear infinite;
+        }
+        @keyframes gridShift {
+            0% { background-position: 0 0, 0 0; }
+            100% { background-position: 60px 60px, 60px 60px; }
+        }
+
+        .fade-in-section { opacity: 0; transform: translateY(30px); transition: all 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .fade-in-section.is-visible { opacity: 1; transform: translateY(0); }
+
+        /* Сплит-анимация для заголовков */
+        .split-text {
+            display: inline-block;
+            opacity: 0;
+            transform: translateX(-30px);
+            filter: blur(10px);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .split-text.visible {
+            opacity: 1;
+            transform: translateX(0);
+            filter: blur(0);
+        }
+
+        .header {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 14px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .header.scrolled {
+            background: rgba(13, 13, 13, 0.85);
+            backdrop-filter: blur(30px) saturate(180%);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            border-bottom: 1px solid rgba(255, 107, 53, 0.1);
+        }
+        .logo { display: flex; align-items: center; gap: 10px; cursor: pointer; text-decoration: none; }
+        .logo-mark {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #E55A2B, #FF6B35, #FF8C5A);
+            background-size: 200% 200%;
+            animation: logoGradient 3s ease infinite;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 18px;
+            color: #FFFFFF;
+            box-shadow: 0 8px 24px rgba(255, 107, 53, 0.35);
+        }
+        @keyframes logoGradient {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .logo-text { display: flex; flex-direction: column; }
+        .logo-name { font-size: 22px; font-weight: 800; color: var(--text-primary); letter-spacing: 1px; line-height: 1; }
+        .logo-subtitle { font-size: 8px; color: var(--text-muted); letter-spacing: 2.5px; text-transform: uppercase; font-weight: 500; }
+
+        .nav { display: none; }
+        .mobile-menu-btn {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            z-index: 1001;
+            padding: 12px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 107, 53, 0.2);
+            border-radius: 12px;
+            transition: all 0.3s;
+        }
+        .mobile-menu-btn span { display: block; width: 22px; height: 2px; background: var(--accent); border-radius: 2px; transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+        .mobile-menu-btn.active span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); width: 24px; }
+        .mobile-menu-btn.active span:nth-child(2) { opacity: 0; transform: translateX(-20px); }
+        .mobile-menu-btn.active span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); width: 24px; }
+        .mobile-nav {
+            position: fixed;
+            top: 0; right: -100%;
+            width: 100%; height: 100vh;
+            background: rgba(8, 8, 8, 0.98);
+            backdrop-filter: blur(30px);
+            z-index: 999;
+            transition: right 0.6s cubic-bezier(0.77, 0, 0.175, 1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 35px;
+        }
+        .mobile-nav.active { right: 0; }
+        .mobile-nav a { color: var(--text-primary); text-decoration: none; font-size: 28px; font-weight: 300; letter-spacing: 4px; text-transform: uppercase; opacity: 0; transform: translateX(60px); transition: all 0.6s cubic-bezier(0.77, 0, 0.175, 1); }
+        .mobile-nav.active a { opacity: 1; transform: translateX(0); }
+        .mobile-nav a:nth-child(1) { transition-delay: 0.1s; }
+        .mobile-nav a:nth-child(2) { transition-delay: 0.2s; }
+        .mobile-nav a:nth-child(3) { transition-delay: 0.3s; }
+        .mobile-nav a:nth-child(4) { transition-delay: 0.4s; }
+        .mobile-nav a:nth-child(5) { transition-delay: 0.5s; }
+        .mobile-nav a:nth-child(6) { transition-delay: 0.6s; }
+        .mobile-nav a:nth-child(7) { transition-delay: 0.7s; }
+
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 100px 20px 50px;
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            background: radial-gradient(circle at 40% 50%, rgba(255, 107, 53, 0.08), transparent 55%), radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.02), transparent 45%);
+        }
+        .hero-content { width: 100%; max-width: 500px; display: flex; flex-direction: column; align-items: center; position: relative; z-index: 2; }
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--accent-dark), var(--accent), var(--accent-light));
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+            color: #FFFFFF;
+            padding: 11px 24px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+            box-shadow: 0 12px 40px rgba(255, 107, 53, 0.35);
+            opacity: 0;
+            animation: fadeInUp 0.8s 0.3s forwards;
+        }
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hero h1 { font-size: 34px; font-weight: 700; line-height: 1.15; margin-bottom: 18px; color: var(--text-primary); width: 100%; }
+        .hero-subtitle { font-size: 15px; color: var(--text-secondary); margin-bottom: 26px; line-height: 1.6; font-weight: 300; opacity: 0; animation: fadeInUp 0.8s 0.6s forwards; }
+        .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 26px; width: 100%; }
+        .stat-item {
+            text-align: center;
+            padding: 14px 8px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 14px;
+            border: 1px solid rgba(255, 107, 53, 0.12);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: default;
+        }
+        .stat-item:hover { border-color: rgba(255, 107, 53, 0.3); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(255, 107, 53, 0.1); }
+        .stat-number { font-size: 28px; font-weight: 700; color: var(--accent); display: block; line-height: 1; transition: all 0.3s; }
+        .stat-label { font-size: 10px; color: var(--text-secondary); margin-top: 6px; display: block; letter-spacing: 1px; }
+        
+        .hero-visual-desktop { display: none; }
+        .cta-button {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--accent-dark), var(--accent), var(--accent-light));
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+            color: #FFFFFF;
+            padding: 18px 36px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 20px 60px rgba(255, 107, 53, 0.25);
+            width: 100%;
+            max-width: 350px;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeInUp 0.8s 0.9s forwards;
+        }
+        .cta-button::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: transform 0.6s;
+        }
+        .cta-button:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 35px 80px rgba(255, 107, 53, 0.4);
+        }
+        .cta-button:hover::after {
+            animation: shimmer 2s infinite;
+        }
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+
+        .section-title { font-size: 30px; font-weight: 700; text-align: center; margin-bottom: 12px; color: var(--text-primary); }
+        .section-subtitle { text-align: center; color: var(--text-secondary); font-size: 14px; margin-bottom: 35px; font-weight: 300; }
+        .accent-text { color: var(--accent); }
+
+        .advantages { padding: 50px 20px; position: relative; z-index: 1; }
+        .advantages-grid { display: grid; grid-template-columns: 1fr; gap: 12px; perspective: 1200px; }
+        .advantage-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            padding: 22px 18px;
+            border-radius: 18px;
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: default;
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+        .advantage-card:hover {
+            border-color: rgba(255, 107, 53, 0.25);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 0 0 30px rgba(255, 107, 53, 0.08);
+        }
+        .advantage-icon-wrapper {
+            width: 50px; height: 50px;
+            border-radius: 14px;
+            background: rgba(255, 107, 53, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 107, 53, 0.12);
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .advantage-card:hover .advantage-icon-wrapper {
+            background: rgba(255, 107, 53, 0.15);
+            border-color: rgba(255, 107, 53, 0.4);
+            box-shadow: 0 0 25px rgba(255, 107, 53, 0.15);
+            animation: iconPulse 0.6s ease;
+        }
+        @keyframes iconPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .icon-svg { width: 26px; height: 26px; flex-shrink: 0; stroke: var(--accent); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: all 0.5s; }
+        .icon-svg path {
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            transition: stroke-dashoffset 0.8s ease;
+        }
+        .advantage-card:hover .icon-svg path {
+            stroke-dashoffset: 0;
+        }
+        .advantage-content h3 { font-size: 18px; margin-bottom: 4px; font-weight: 600; }
+        .advantage-content p { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+
+        .process { padding: 50px 20px; background: var(--bg-secondary); position: relative; z-index: 1; }
+        .process-timeline { position: relative; padding-left: 35px; }
+        .process-timeline::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            width: 2px;
+            height: 0;
+            background: var(--accent);
+            opacity: 0.5;
+            box-shadow: 0 0 15px rgba(255, 107, 53, 0.6);
+            transition: height 0.1s linear;
+            will-change: height;
+        }
+        .process-step { display: flex; align-items: flex-start; margin-bottom: 30px; position: relative; opacity: 0.4; transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94); gap: 15px; }
+        .process-step.active { opacity: 1; }
+        .step-circle {
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent);
+            border: 2px solid rgba(255, 107, 53, 0.3);
+            flex-shrink: 0;
+            position: absolute;
+            left: -35px;
+            top: 0;
+            z-index: 2;
+        }
+        .process-step.active .step-circle {
+            border-color: var(--accent);
+            box-shadow: 0 0 35px rgba(255, 107, 53, 0.6), 0 0 0 12px rgba(255, 107, 53, 0.05);
+            animation: circlePulse 2s ease-in-out infinite;
+        }
+        @keyframes circlePulse {
+            0%, 100% { box-shadow: 0 0 35px rgba(255, 107, 53, 0.6), 0 0 0 12px rgba(255, 107, 53, 0.05); }
+            50% { box-shadow: 0 0 50px rgba(255, 107, 53, 0.8), 0 0 0 22px rgba(255, 107, 53, 0.02); }
+        }
+        .step-content { flex: 1; }
+        .step-number { font-size: 38px; color: var(--accent); font-weight: 900; opacity: 0.12; line-height: 1; margin-bottom: 4px; }
+        .step-title { font-size: 19px; margin: 4px 0; font-weight: 600; }
+        .step-description { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+
+        .styles { padding: 50px 20px; position: relative; z-index: 1; }
+        .styles-grid { display: grid; gap: 16px; perspective: 1200px; }
+        .style-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: pointer;
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+        .style-card:hover { border-color: rgba(255, 107, 53, 0.3); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5); }
+        .style-image { height: 200px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; background: var(--bg-secondary); transition: filter 0.5s; }
+        .style-card:hover .style-image { filter: blur(2px); }
+        .style-info { padding: 22px 18px; }
+        .style-tag { display: inline-block; background: var(--accent); color: #FFFFFF; padding: 5px 12px; border-radius: 20px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .style-card h3 { font-size: 22px; margin-bottom: 6px; font-weight: 600; }
+        .style-card p { color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+
+        .gallery { padding: 50px 20px; background: var(--bg-secondary); position: relative; z-index: 1; }
+        .gallery-filter { display: flex; justify-content: center; gap: 8px; margin-bottom: 25px; flex-wrap: wrap; }
+        .filter-btn { background: transparent; border: 1px solid rgba(255, 107, 53, 0.25); color: var(--text-secondary); padding: 9px 18px; border-radius: 50px; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 12px; letter-spacing: 1px; }
+        .filter-btn.active, .filter-btn:hover { background: var(--accent); color: #FFFFFF; border-color: var(--accent); box-shadow: 0 10px 30px rgba(255, 107, 53, 0.3); }
+        .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .gallery-item {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            cursor: pointer;
+            aspect-ratio: 4/3;
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .gallery-item:hover { transform: scale(1.03); box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        .gallery-item-inner {
+            width: 100%;
+            height: 100%;
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .gallery-item:hover .gallery-item-inner {
+            transform: scale(1.1);
+            filter: blur(4px);
+        }
+        .gallery-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            opacity: 0;
+            transition: all 0.4s;
+        }
+        .gallery-item:hover .gallery-overlay { opacity: 1; }
+        .gallery-overlay span { color: var(--accent); font-weight: 700; font-size: 14px; letter-spacing: 2px; }
+        .gallery-overlay small { color: var(--text-secondary); font-size: 11px; }
+
+        .calculator { padding: 50px 20px; position: relative; z-index: 1; }
+        .calculator-wrapper {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            padding: 25px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 107, 53, 0.15);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        .calculator-wrapper:hover {
+            border-color: rgba(255, 107, 53, 0.3);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 0 0 40px rgba(255, 107, 53, 0.05);
+        }
+        .calc-options { display: grid; gap: 12px; margin-bottom: 20px; }
+        .calc-select { background: var(--bg-primary); border: 1px solid rgba(255, 255, 255, 0.08); color: var(--text-primary); padding: 13px 16px; border-radius: 10px; font-size: 14px; cursor: pointer; font-family: 'Inter', sans-serif; -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FF6B35' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 14px center; background-size: 18px; padding-right: 40px; transition: all 0.3s; }
+        .calc-select:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 20px rgba(255, 107, 53, 0.15); }
+        .range-slider { position: relative; }
+        .range-slider input[type="range"] { width: 100%; -webkit-appearance: none; height: 4px; background: rgba(255, 107, 53, 0.25); border-radius: 2px; margin: 10px 0; outline: none; }
+        .range-slider input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; background: linear-gradient(135deg, var(--accent), var(--accent-light)); border-radius: 50%; cursor: pointer; box-shadow: 0 0 20px rgba(255, 107, 53, 0.5); border: 2px solid var(--bg-primary); transition: all 0.3s; }
+        .range-slider input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+        .range-labels { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 12px; margin-top: 4px; }
+        .range-labels span:last-child { color: var(--accent); font-weight: 700; transition: all 0.15s ease-out; }
+
+        .materials-toggle { display: flex; align-items: center; justify-content: space-between; background: rgba(28, 28, 28, 0.6); padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(255, 107, 53, 0.2); cursor: pointer; transition: all 0.3s; }
+        .materials-toggle span { font-size: 13px; color: var(--text-secondary); }
+        .materials-toggle .toggle-track { width: 44px; height: 24px; background: rgba(255, 255, 255, 0.1); border-radius: 12px; position: relative; flex-shrink: 0; transition: background 0.3s; }
+        .materials-toggle .toggle-thumb { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: var(--accent); border-radius: 50%; transition: left 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+        .materials-toggle.active .toggle-track { background: rgba(255, 107, 53, 0.3); }
+        .materials-toggle.active .toggle-thumb { left: 22px; }
+        
+        .additional-services { display: grid; gap: 10px; margin: 15px 0; }
+        .service-checkbox { display: flex; align-items: center; gap: 12px; background: rgba(28, 28, 28, 0.6); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255, 107, 53, 0.15); cursor: pointer; transition: all 0.3s; }
+        .service-checkbox:hover { border-color: rgba(255, 107, 53, 0.3); }
+        .service-checkbox input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
+        .service-checkbox .service-info { flex: 1; }
+        .service-checkbox .service-name { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+        .service-checkbox .service-price { font-size: 11px; color: var(--accent); margin-top: 2px; }
+        .service-checkbox .service-badge { font-size: 10px; background: rgba(255, 107, 53, 0.15); color: var(--accent); padding: 3px 8px; border-radius: 10px; }
+
+        .timer-section { background: linear-gradient(135deg, rgba(255, 107, 53, 0.08), transparent); padding: 22px 18px; border-radius: 16px; text-align: center; margin: 22px 0; border: 1px solid rgba(255, 107, 53, 0.1); }
+        .timer-title { font-size: 14px; margin-bottom: 16px; color: var(--accent); letter-spacing: 1px; }
+        .timer-countdown { display: flex; justify-content: center; gap: 22px; }
+        .timer-number { font-size: 34px; color: var(--accent); font-weight: 700; text-shadow: 0 0 15px rgba(255, 107, 53, 0.4); display: inline-block; transition: all 0.2s; }
+        .timer-number.pop { animation: numberPop 0.3s ease; }
+        @keyframes numberPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4); color: #fff; }
+            100% { transform: scale(1); }
+        }
+        .timer-label { font-size: 10px; color: var(--text-secondary); }
+        .calc-result { text-align: center; padding: 22px; background: linear-gradient(135deg, rgba(255, 107, 53, 0.08), transparent); border-radius: 16px; margin-top: 22px; border: 1px solid rgba(255, 107, 53, 0.1); }
+        .calc-price {
+            font-size: 36px;
+            color: var(--accent);
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(255, 107, 53, 0.3);
+            transition: all 0.3s;
+        }
+        .calc-price.updating {
+            animation: priceSpin 0.5s ease;
+        }
+        @keyframes priceSpin {
+            0% { transform: translateY(10px); opacity: 0; }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .calc-note { color: var(--text-secondary); font-size: 11px; margin-top: 6px; }
+        .calc-price-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+        .calc-price-label span { color: var(--accent); font-weight: 600; }
+
+        .reviews { padding: 50px 20px; background: var(--bg-secondary); position: relative; z-index: 1; }
+        .reviews-carousel { display: grid; gap: 12px; }
+        .review-card { background: var(--glass-bg); backdrop-filter: blur(20px); padding: 24px 20px; border-radius: 18px; border: 1px solid var(--glass-border); transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); transform-style: preserve-3d; will-change: transform; }
+        .review-card:hover { border-color: rgba(255, 107, 53, 0.2); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
+        .review-stars { color: var(--accent); font-size: 16px; margin-bottom: 12px; letter-spacing: 2px; }
+        .review-text { color: var(--text-secondary); font-size: 14px; line-height: 1.6; margin-bottom: 20px; font-style: italic; }
+        .review-author { display: flex; align-items: center; gap: 10px; }
+        .review-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-dark), var(--accent)); display: flex; align-items: center; justify-content: center; font-weight: 700; color: #FFFFFF; font-size: 15px; }
+
+        .faq { padding: 50px 20px; position: relative; z-index: 1; }
+        .faq-list { display: grid; gap: 10px; }
+        .faq-item { border: 1px solid var(--glass-border); border-radius: 14px; overflow: hidden; transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); background: var(--glass-bg); backdrop-filter: blur(20px); }
+        .faq-item:hover { border-color: rgba(255, 107, 53, 0.2); }
+        .faq-question { padding: 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; gap: 12px; user-select: none; }
+        .faq-icon { font-size: 22px; transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55); flex-shrink: 0; color: var(--accent); }
+        .faq-item.active .faq-icon { transform: rotate(135deg); }
+        .faq-answer { max-height: 0; overflow: hidden; transition: max-height 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .faq-answer-content { padding: 0 18px 18px; color: var(--text-secondary); line-height: 1.7; font-size: 13px; }
+
+        .smart-search-section { padding: 50px 20px; position: relative; z-index: 1; }
+        .smart-search-wrapper { max-width: 700px; margin: 0 auto; position: relative; }
+        .smart-search-input-group { display: flex; gap: 10px; background: var(--glass-bg); backdrop-filter: blur(20px); border-radius: 20px; padding: 8px; border: 1px solid rgba(255, 107, 53, 0.2); transition: all 0.3s; }
+        .smart-search-input-group:focus-within { border-color: var(--accent); box-shadow: 0 0 30px rgba(255, 107, 53, 0.2); }
+        .smart-search-input { flex: 1; background: transparent; border: none; padding: 14px 18px; color: var(--text-primary); font-size: 15px; outline: none; font-family: inherit; }
+        .smart-search-input::placeholder { color: var(--text-muted); }
+        .smart-search-submit-btn {
+            width: 48px; height: 48px;
+            border-radius: 14px;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .smart-search-submit-btn:hover { transform: scale(1.05); box-shadow: 0 10px 25px rgba(255, 107, 53, 0.3); }
+        .smart-search-submit-btn.searching {
+            pointer-events: none;
+        }
+        .smart-search-submit-btn.searching::after {
+            content: '';
+            position: absolute;
+            width: 20px; height: 20px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        .smart-search-submit-btn.searching svg { opacity: 0; }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .smart-search-hints { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+        .hint-chip { background: var(--glass-bg); backdrop-filter: blur(20px); border: 1px solid rgba(255, 107, 53, 0.15); padding: 8px 16px; border-radius: 20px; font-size: 12px; color: var(--text-secondary); cursor: pointer; transition: all 0.3s; }
+        .hint-chip:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); box-shadow: 0 5px 15px rgba(255, 107, 53, 0.1); }
+        .smart-search-results { margin-top: 30px; }
+
+        .search-result-card {
+            background: var(--bg-card);
+            border-radius: 18px;
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: resultFadeIn 0.5s forwards;
+            transition: all 0.3s;
+        }
+        .search-result-card:hover {
+            border-color: rgba(255, 107, 53, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+        @keyframes resultFadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .contact-form input { background: var(--bg-primary); border: 1px solid rgba(255, 255, 255, 0.08); padding: 14px 18px; border-radius: 10px; color: var(--text-primary); font-size: 14px; width: 100%; transition: all 0.3s; font-family: inherit; }
+        .contact-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 20px rgba(255, 107, 53, 0.15); }
+
+        footer { padding: 40px 20px; text-align: center; background: var(--bg-secondary); position: relative; z-index: 1; border-top: 1px solid rgba(255, 107, 53, 0.06); }
+
+        .cookie-banner {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 107, 53, 0.2);
+            padding: 16px 20px;
+            border-radius: 16px;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            max-width: 500px;
+            width: calc(100% - 40px);
+        }
+        .cookie-banner a { color: var(--accent); }
+        .cookie-accept { background: var(--accent); color: #fff; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 11px; white-space: nowrap; }
+
+        @media (min-width: 768px) {
+            .header { padding: 14px 30px; }
+            .hero h1 { font-size: 44px; }
+            .stat-number { font-size: 32px; }
+            .section-title { font-size: 36px; }
+            .advantages-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+            .styles-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+            .gallery-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+            .reviews-carousel { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        }
+        @media (min-width: 1024px) {
+            .mobile-menu-btn { display: none !important; }
+            .mobile-nav { display: none !important; }
+            .nav { display: flex !important; gap: 28px; align-items: center; }
+            .nav a { color: var(--text-secondary); text-decoration: none; font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; transition: all 0.3s; padding: 6px 0; position: relative; }
+            .nav a::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 1px; background: var(--accent); transition: width 0.35s ease; }
+            .nav a:hover { color: var(--accent); }
+            .nav a:hover::after { width: 100%; }
+            .phone-btn { background: linear-gradient(135deg, var(--accent-dark), var(--accent)); color: #FFFFFF !important; padding: 10px 22px; border-radius: 50px; font-weight: 700 !important; font-size: 12px !important; letter-spacing: 1.5px; min-width: 180px; text-align: center; }
+            .phone-btn::after { display: none !important; }
+            .header { padding: 18px 44px; }
+            .hero { flex-direction: row; padding: 100px 44px 80px; text-align: left; justify-content: center; align-items: center; gap: 50px; min-height: 90vh; }
+            .hero-content { max-width: 440px; align-items: flex-start; text-align: left; flex-shrink: 0; }
+            .hero h1 { font-size: 48px; }
+            .hero-visual-desktop { display: flex; flex-shrink: 0; }
+            .advantages { padding: 70px 44px; }
+            .advantages-grid { grid-template-columns: repeat(4, 1fr); gap: 20px; }
+            .advantage-card { flex-direction: column; text-align: center; padding: 32px 20px; }
+            .process { padding: 70px 44px; }
+            .process-timeline { max-width: 850px; margin: 0 auto; padding-left: 0; }
+            .process-timeline::before { left: 50%; transform: translateX(-50%); width: 3px; }
+            .process-step { align-items: center; gap: 0; }
+            .process-step:nth-child(odd) { flex-direction: row; text-align: right; }
+            .process-step:nth-child(even) { flex-direction: row-reverse; text-align: left; }
+            .step-circle { position: relative; left: auto; width: 80px; height: 80px; font-size: 24px; }
+            .styles { padding: 70px 44px; }
+            .styles-grid { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+            .calculator { padding: 70px 44px; }
+            .calculator-wrapper { max-width: 650px; margin: 0 auto; padding: 45px; }
+            .reviews { padding: 70px 44px; }
+            .reviews-carousel { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+            .faq { padding: 70px 44px; }
+            .faq-list { max-width: 650px; margin: 0 auto; }
+        }
+        @media (max-width: 1023px) {
+            body { cursor: auto; }
+            .custom-cursor, .custom-cursor-dot { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="custom-cursor" id="customCursor"></div>
+    <div class="custom-cursor-dot" id="customCursorDot"></div>
+
+    <div id="portalContainer">
+        <canvas id="portalCanvas"></canvas>
+        <div class="portal-ui" id="portalUI">
+            <div class="portal-hint pulse" id="portalHint">Прокрутите чтобы войти</div>
+            <button class="portal-skip" id="portalSkipBtn">ПРОПУСТИТЬ</button>
+        </div>
+        <div class="portal-fin-btn" id="portalFinBtn">
+            <button id="portalEnterBtn">Войти на сайт</button>
+        </div>
+    </div>
+
+    <div id="mainSite">
+        <div class="grid-overlay"></div>
+        <div id="global-particles"></div>
+
+        <header class="header" id="header">
+            <a href="#" class="logo"><div class="logo-mark">U</div><div class="logo-text"><span class="logo-name">UNUM</span><span class="logo-subtitle">архитектура пространства</span></div></a>
+            <nav class="nav">
+                <a href="#process">Как работаем</a><a href="#styles">Дизайн</a><a href="#gallery">Портфолио</a><a href="#calculator">Расчёт</a><a href="#smartSearch">Поиск</a><a href="#contact" class="phone-btn">+7 (999) 123-45-67</a>
+            </nav>
+            <button class="mobile-menu-btn" id="mobileMenuBtn"><span></span><span></span><span></span></button>
+        </header>
+
+        <nav class="mobile-nav" id="mobileNav">
+            <a href="#process">Как работаем</a><a href="#styles">Дизайн</a><a href="#gallery">Портфолио</a><a href="#calculator">Расчёт</a><a href="#smartSearch">Поиск</a><a href="#contact">Контакты</a><a href="tel:+79991234567" style="color:var(--accent);">+7 (999) 123-45-67</a>
+        </nav>
+
+        <main>
+            <section class="hero" id="hero">
+                <div class="hero-content">
+                    <div class="badge">🎁 3 дизайн-проекта в подарок</div>
+                    <h1>
+                        <span class="split-text" style="transition-delay: 0.4s;">Капсульный</span>
+                        <span class="split-text" style="transition-delay: 0.5s;">ремонт</span>
+                        <span class="split-text" style="transition-delay: 0.6s;">квартир</span>
+                        <span class="split-text" style="transition-delay: 0.7s;">под ключ</span>
+                    </h1>
+                    <p class="hero-subtitle">Создаём пространство вашей мечты с гарантией результата</p>
+                    <div class="hero-stats">
+                        <div class="stat-item"><span class="stat-number" data-target="12">0</span><span class="stat-label">лет опыта</span></div>
+                        <div class="stat-item"><span class="stat-number" data-target="1000">0</span><span class="stat-label">проектов</span></div>
+                        <div class="stat-item"><span class="stat-number" data-target="98">0</span><span class="stat-label">% довольных</span></div>
+                    </div>
+                    <a href="#calculator" class="cta-button">Рассчитать стоимость</a>
+                </div>
+                <div class="hero-visual-desktop" id="heroVisual"></div>
+            </section>
+
+            <section class="advantages fade-in-section">
+                <h2 class="section-title">Почему <span class="accent-text">мы</span></h2>
+                <p class="section-subtitle">4 принципа, которые делают нас лучшими</p>
+                <div class="advantages-grid" id="advantagesGrid">
+                    <article class="advantage-card">
+                        <div class="advantage-icon-wrapper"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+                        <div class="advantage-content"><h3>Фиксированная смета</h3><p>Цена не изменится. Все расходы зафиксированы в договоре</p></div>
+                    </article>
+                    <article class="advantage-card">
+                        <div class="advantage-icon-wrapper"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                        <div class="advantage-content"><h3>Одна команда</h3><p>Слаженный коллектив из 5-7 специалистов без субподрядчиков</p></div>
+                    </article>
+                    <article class="advantage-card">
+                        <div class="advantage-icon-wrapper"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                        <div class="advantage-content"><h3>Без задержек</h3><p>Соблюдаем сроки с точностью до дня. Прописано в договоре</p></div>
+                    </article>
+                    <article class="advantage-card">
+                        <div class="advantage-icon-wrapper"><svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2h7.6l-6 4.8 2.4 7.2-6-4.8-6 4.8 2.4-7.2-6-4.8h7.6z"/></svg></div>
+                        <div class="advantage-content"><h3>Бесплатный клининг</h3><p>Профессиональная уборка — вы заезжаете в чистую квартиру</p></div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="process" id="process">
+                <h2 class="section-title">Как мы <span class="accent-text">работаем</span></h2>
+                <p class="section-subtitle">5 шагов к идеальному ремонту</p>
+                <div class="process-timeline" id="processTimeline">
+                    <div class="process-step active"><div class="step-circle">01</div><div class="step-content"><div class="step-number">01</div><h3 class="step-title">Замер и консультация</h3><p class="step-description">Бесплатный выезд инженера-замерщика, обсуждение пожеланий</p></div></div>
+                    <div class="process-step"><div class="step-circle">02</div><div class="step-content"><div class="step-number">02</div><h3 class="step-title">3 дизайн-проекта</h3><p class="step-description">Разрабатываем 3 варианта в разных стилях. Вы выбираете лучший</p></div></div>
+                    <div class="process-step"><div class="step-circle">03</div><div class="step-content"><div class="step-number">03</div><h3 class="step-title">Согласование и смета</h3><p class="step-description">Утверждаем проект, составляем детальную смету и подписываем договор</p></div></div>
+                    <div class="process-step"><div class="step-circle">04</div><div class="step-content"><div class="step-number">04</div><h3 class="step-title">Капсульный ремонт</h3><p class="step-description">Поэтапное выполнение работ с фотоотчётами и контролем качества</p></div></div>
+                    <div class="process-step"><div class="step-circle">05</div><div class="step-content"><div class="step-number">05</div><h3 class="step-title">Финальная уборка и сдача</h3><p class="step-description">Клининг, расстановка мебели, инструктаж</p></div></div>
+                </div>
+            </section>
+
+            <section class="styles" id="styles">
+                <h2 class="section-title">Дизайн <span class="accent-text">проекты</span></h2>
+                <p class="section-subtitle">3 варианта дизайна на выбор — бесплатно при заказе ремонта</p>
+                <div class="styles-grid" id="stylesGrid">
+                    <article class="style-card"><div class="style-image" style="background:linear-gradient(135deg,#1a1a2e,#16213e);"><svg viewBox="0 0 24 24" style="width:60px;height:60px;stroke:var(--accent);fill:none;stroke-width:1.2;"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></div><div class="style-info"><span class="style-tag">Дизайн 1</span><h3>Современная классика</h3><p>Элегантные решения с акцентом на функциональность.</p></div></article>
+                    <article class="style-card"><div class="style-image" style="background:linear-gradient(135deg,#2d1810,#4a3728);"><svg viewBox="0 0 24 24" style="width:60px;height:60px;stroke:var(--accent);fill:none;stroke-width:1.2;"><path d="M2 20h20"/></svg></div><div class="style-info"><span class="style-tag">Дизайн 2</span><h3>Индустриальный стиль</h3><p>Брутальная эстетика с открытыми текстурами.</p></div></article>
+                    <article class="style-card"><div class="style-image" style="background:linear-gradient(135deg,#1a1a2e,#2d3436);"><svg viewBox="0 0 24 24" style="width:60px;height:60px;stroke:var(--accent);fill:none;stroke-width:1.2;"><circle cx="12" cy="12" r="4"/></svg></div><div class="style-info"><span class="style-tag">Дизайн 3</span><h3>Тёплый минимализм</h3><p>Светлые тона, натуральные материалы, максимум воздуха.</p></div></article>
+                </div>
+            </section>
+
+            <section class="gallery" id="gallery">
+                <h2 class="section-title">Наши <span class="accent-text">проекты</span></h2>
+                <div class="gallery-filter">
+                    <button class="filter-btn active" data-filter="all">Все</button>
+                    <button class="filter-btn" data-filter="design1">Дизайн 1</button>
+                    <button class="filter-btn" data-filter="design2">Дизайн 2</button>
+                    <button class="filter-btn" data-filter="design3">Дизайн 3</button>
+                </div>
+                <div class="gallery-grid">
+                    <div class="gallery-item" data-category="design1"><div class="gallery-item-inner" style="background:linear-gradient(135deg,#667eea,#764ba2);"></div><div class="gallery-overlay"><span>Смотреть</span><small>65 м²</small></div></div>
+                    <div class="gallery-item" data-category="design2"><div class="gallery-item-inner" style="background:linear-gradient(135deg,#f093fb,#f5576c);"></div><div class="gallery-overlay"><span>Смотреть</span><small>48 м²</small></div></div>
+                    <div class="gallery-item" data-category="design3"><div class="gallery-item-inner" style="background:linear-gradient(135deg,#4facfe,#00f2fe);"></div><div class="gallery-overlay"><span>Смотреть</span><small>72 м²</small></div></div>
+                </div>
+            </section>
+
+            <section class="smart-search-section" id="smartSearch">
+                <h2 class="section-title">Умный <span class="accent-text">поиск</span></h2>
+                <p class="section-subtitle">Опишите словами то, что ищете, и мы покажем подходящие проекты</p>
+                <div class="smart-search-wrapper">
+                    <div class="smart-search-input-group">
+                        <input type="text" class="smart-search-input" id="smartSearchInput" placeholder="Например: светлая кухня в стиле минимализм...">
+                        <button class="smart-search-submit-btn" id="searchSubmitBtn">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </button>
+                    </div>
+                    <div class="smart-search-hints">
+                        <span class="hint-chip" data-hint="светлая кухня минимализм">💡 Светлая кухня</span>
+                        <span class="hint-chip" data-hint="ванная комната мрамор">💡 Ванная с мрамором</span>
+                        <span class="hint-chip" data-hint="гостиная лофт">💡 Гостиная лофт</span>
+                        <span class="hint-chip" data-hint="спальня скандинавский стиль">💡 Спальня сканди</span>
+                    </div>
+                    <div class="smart-search-results" id="searchResults"></div>
+                </div>
+            </section>
+
+            <section class="calculator" id="calculator">
+                <h2 class="section-title">Калькулятор <span class="accent-text">стоимости</span></h2>
+                <p class="section-subtitle">Рассчитайте стоимость за 1 минуту</p>
+                <div class="calculator-wrapper">
+                    <div class="calc-options">
+                        <select class="calc-select" id="citySelect"><option value="krasnodar">Краснодар</option><option value="novorossiysk">Новороссийск</option><option value="gelendzhik">Геленджик</option><option value="anapa">Анапа</option><option value="sochi">Сочи</option></select>
+                        <select class="calc-select" id="propertyType"><option value="apartment">Квартира</option><option value="house">Частный дом</option><option value="office">Офис</option></select>
+                        <select class="calc-select" id="repairType"><option value="rough">Черновой</option><option value="cosmetic">Косметический</option><option value="capital">Капитальный</option><option value="design">Дизайнерский</option></select>
+                        <div class="range-slider">
+                            <input type="range" id="areaSlider" min="20" max="300" value="50">
+                            <div class="range-labels"><span>20 м²</span><span id="areaValue">50 м²</span><span>300 м²</span></div>
+                        </div>
+                        <button class="materials-toggle" id="materialsToggle"><span>🏗️ Включить материалы</span><div class="toggle-track"><div class="toggle-thumb"></div></div></button>
+                    </div>
+                    
+                    <div class="additional-services">
+                        <label class="service-checkbox">
+                            <input type="checkbox" id="serviceDesign3" data-price="0" checked>
+                            <div class="service-info"><span class="service-name">3 дизайн-проекта</span></div>
+                            <span class="service-badge">Бесплатно</span>
+                        </label>
+                        <label class="service-checkbox">
+                            <input type="checkbox" id="serviceDemolition" data-price="25000">
+                            <div class="service-info"><span class="service-name">Демонтаж</span></div>
+                            <span class="service-price">от 25 000 ₽</span>
+                        </label>
+                        <label class="service-checkbox">
+                            <input type="checkbox" id="serviceIndividualDesign" data-price="30000">
+                            <div class="service-info"><span class="service-name">Индивидуальный дизайн-проект</span></div>
+                            <span class="service-price">от 30 000 ₽</span>
+                        </label>
+                    </div>
+
+                    <div class="timer-section">
+                        <div class="timer-title">🔥 Предложение действует:</div>
+                        <div class="timer-countdown">
+                            <div><span class="timer-number" id="hours">24</span><span class="timer-label">часов</span></div>
+                            <div><span class="timer-number" id="minutes">00</span><span class="timer-label">минут</span></div>
+                            <div><span class="timer-number" id="seconds">00</span><span class="timer-label">секунд</span></div>
+                        </div>
+                    </div>
+                    <div class="calc-result">
+                        <div class="calc-price-label">Стоимость <span id="priceLabelType">работ</span>:</div>
+                        <div class="calc-price" id="totalPrice">412 500 ₽</div>
+                        <div class="calc-note">* Точная стоимость после замера</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="reviews">
+                <h2 class="section-title">Отзывы <span class="accent-text">клиентов</span></h2>
+                <div class="reviews-carousel" id="reviewsCarousel">
+                    <article class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Сделали ремонт за 60 дней. Всё чётко по смете!"</p><div class="review-author"><div class="review-avatar">АМ</div><div style="font-weight:700;">Анна М.</div></div></article>
+                    <article class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"3 варианта дизайна — выбрали скандинавский стиль!"</p><div class="review-author"><div class="review-avatar">ДК</div><div style="font-weight:700;">Дмитрий К.</div></div></article>
+                    <article class="review-card"><div class="review-stars">★★★★★</div><p class="review-text">"Заехали после клининга — как в отеле!"</p><div class="review-author"><div class="review-avatar">ЕС</div><div style="font-weight:700;">Елена С.</div></div></article>
+                </div>
+            </section>
+
+            <section class="faq">
+                <h2 class="section-title">Частые <span class="accent-text">вопросы</span></h2>
+                <div class="faq-list">
+                    <div class="faq-item"><div class="faq-question"><span>Что входит в капсульный ремонт?</span><span class="faq-icon">+</span></div><div class="faq-answer"><div class="faq-answer-content">Полный цикл: демонтаж старых покрытий, выравнивание стен и полов, электромонтажные работы, сантехнические работы, чистовая отделка, установка дверей, покраска или поклейка обоев, укладка напольных покрытий, установка плинтусов, профессиональный клининг после завершения всех работ.</div></div></div>
+                    <div class="faq-item"><div class="faq-question"><span>Сколько по времени длится ремонт?</span><span class="faq-icon">+</span></div><div class="faq-answer"><div class="faq-answer-content">Студия — от 30 дней, 1-комнатная квартира — от 40 дней, 2-комнатная — от 60 дней, 3-комнатная — от 75 дней. Точные сроки фиксируем в договоре после замера.</div></div></div>
+                    <div class="faq-item"><div class="faq-question"><span>Какая гарантия на работы?</span><span class="faq-icon">+</span></div><div class="faq-answer"><div class="faq-answer-content">Мы предоставляем гарантию 3 года на все виды выполненных работ. В течение этого срока любые выявленные недостатки устраняются за наш счёт.</div></div></div>
+                    <div class="faq-item"><div class="faq-question"><span>Можно ли заказать только дизайн-проект?</span><span class="faq-icon">+</span></div><div class="faq-answer"><div class="faq-answer-content">Да, вы можете заказать только дизайн-проект без выполнения ремонтных работ. Стоимость индивидуального дизайн-проекта — от 30 000 рублей. При заказе ремонта под ключ 3 варианта дизайн-проекта предоставляются бесплатно.</div></div></div>
+                </div>
+            </section>
+
+            <section class="calculator" id="contact">
+                <h2 class="section-title">Начните <span class="accent-text">сейчас</span></h2>
+                <div class="calculator-wrapper">
+                    <form class="contact-form" style="display:grid;gap:14px;" onsubmit="event.preventDefault(); alert('Спасибо! Мы свяжемся с вами.');">
+                        <input type="text" placeholder="Ваше имя" required>
+                        <input type="tel" placeholder="+7 (___) ___-__-__" required>
+                        <button type="submit" class="cta-button" style="width:100%;max-width:none;">Получить 3 дизайн-проекта</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <a href="#" class="logo" style="display:inline-flex;"><div class="logo-mark">U</div><div class="logo-text"><span class="logo-name">UNUM</span><span class="logo-subtitle">архитектура пространства</span></div></a>
+            <p style="color:var(--text-muted);font-size:11px;margin-top:14px;">© 2024 UNUM. Все права защищены. <a href="#" style="color:var(--accent);" onclick="alert('Политика конфиденциальности')">Политика конфиденциальности</a></p>
+        </footer>
+
+        <div class="cookie-banner" id="cookieBanner">
+            <span>🍪 Мы используем cookies для улучшения работы сайта. <a href="#" onclick="alert('Политика конфиденциальности')">Подробнее</a></span>
+            <button class="cookie-accept" id="cookieAccept">OK</button>
+        </div>
+    </div>
+
+    <style>
+        @keyframes heroRotate {
+            0% { transform: rotateX(15deg) rotateY(0deg) rotateZ(0deg); }
+            33% { transform: rotateX(25deg) rotateY(120deg) rotateZ(5deg); }
+            66% { transform: rotateX(10deg) rotateY(240deg) rotateZ(-5deg); }
+            100% { transform: rotateX(15deg) rotateY(360deg) rotateZ(0deg); }
+        }
+        @keyframes heroRotateReverse {
+            0% { transform: translate(-50%, -50%) rotateX(-10deg) rotateY(0deg); }
+            100% { transform: translate(-50%, -50%) rotateX(-10deg) rotateY(-360deg); }
+        }
+    </style>
+
+    <script>
+(function() {
+    // ==================== УЛУЧШЕННЫЙ КУРСОР С МАГНИТНЫМ ЭФФЕКТОМ ====================
+    const cursor = document.getElementById('customCursor');
+    const cursorDot = document.getElementById('customCursorDot');
+    
+    if (window.innerWidth >= 1024 && cursor && cursorDot) {
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+        let dotX = 0, dotY = 0;
+        let magneticTarget = null;
+        let magneticStrength = 0;
+        
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        const magneticElements = document.querySelectorAll('.cta-button, .filter-btn, .style-card, .gallery-item, .advantage-card, .review-card');
+        
+        magneticElements.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                magneticTarget = el;
+                cursor.classList.add('hover', 'magnetic');
+            });
+            el.addEventListener('mouseleave', () => {
+                magneticTarget = null;
+                magneticStrength = 0;
+                cursor.classList.remove('hover', 'magnetic');
+            });
+        });
+
+        function animateCursor() {
+            let targetX = mouseX;
+            let targetY = mouseY;
+            
+            if (magneticTarget) {
+                const rect = magneticTarget.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                
+                magneticStrength = Math.min(1, magneticStrength + 0.08);
+                
+                const dx = centerX - mouseX;
+                const dy = centerY - mouseY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const maxDist = Math.max(rect.width, rect.height) * 0.8;
+                
+                if (dist < maxDist) {
+                    const pull = (1 - dist / maxDist) * magneticStrength * 0.6;
+                    targetX = mouseX + dx * pull;
+                    targetY = mouseY + dy * pull;
+                }
+            } else {
+                magneticStrength = 0;
+            }
+            
+            cursorX += (targetX - cursorX) * 0.35;
+            cursorY += (targetY - cursorY) * 0.35;
+            dotX += (mouseX - dotX) * 0.6;
+            dotY += (mouseY - dotY) * 0.6;
+            
+            cursor.style.left = cursorX + 'px';
+            cursor.style.top = cursorY + 'px';
+            cursorDot.style.left = dotX + 'px';
+            cursorDot.style.top = dotY + 'px';
+            
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        document.querySelectorAll('a, button, .faq-question, .hint-chip, .service-checkbox, .materials-toggle').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+        });
+    }
+
+    // Звуки (улучшенные)
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const now = audioContext.currentTime;
+        
+        if (type === 'click') {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain); gain.connect(audioContext.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(800, now);
+            osc.frequency.exponentialRampToValueAtTime(400, now + 0.06);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'hover') {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain); gain.connect(audioContext.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1800, now);
+            osc.frequency.exponentialRampToValueAtTime(1200, now + 0.03);
+            gain.gain.setValueAtTime(0.015, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.start(now); osc.stop(now + 0.05);
+        } else if (type === 'brick') {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain); gain.connect(audioContext.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+            gain.gain.setValueAtTime(0.025, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'pop') {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain); gain.connect(audioContext.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.exponentialRampToValueAtTime(200, now + 0.15);
+            gain.gain.setValueAtTime(0.04, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now); osc.stop(now + 0.2);
+        }
+    }
+    
+    document.querySelectorAll('.cta-button, .filter-btn, .hint-chip, .cookie-accept').forEach(el => {
+        el.addEventListener('click', () => playSound('click'));
+    });
+    document.querySelectorAll('.advantage-card, .style-card, .review-card').forEach(el => {
+        el.addEventListener('mouseenter', () => playSound('hover'));
+    });
+
+    // Параллакс частиц с синусоидальным дрейфом
+    const gpc = document.getElementById('global-particles');
+    const gParticles = [];
+    if (gpc) {
+        for (let i = 0; i < 50; i++) {
+            const p = document.createElement('div');
+            p.classList.add('g-particle');
+            const s = Math.random() * 3 + 1.5;
+            p.style.width = s + 'px'; p.style.height = s + 'px';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.top = Math.random() * 100 + '%';
+            p.style.opacity = Math.random() * 0.5 + 0.15;
+            gpc.appendChild(p);
+            gParticles.push({
+                el: p,
+                depth: 0.3 + Math.random() * 0.7,
+                sp: 0.1 + Math.random() * 0.3,
+                ph: Math.random() * Math.PI * 2,
+                originX: parseFloat(p.style.left),
+                originY: parseFloat(p.style.top),
+                amplitude: 20 + Math.random() * 40
+            });
+        }
+        let pmX = 0, pmY = 0, gt = 0;
+        document.addEventListener('mousemove', (e) => {
+            pmX = (e.clientX / window.innerWidth - 0.5) * 20;
+            pmY = (e.clientY / window.innerHeight - 0.5) * 20;
+        });
+        function animP() {
+            gt += 0.008;
+            gParticles.forEach(pt => {
+                const driftX = Math.sin(gt * pt.sp * 0.7 + pt.ph) * pt.amplitude * pt.depth;
+                const driftY = Math.cos(gt * pt.sp * 0.5 + pt.ph + 1) * pt.amplitude * pt.depth * 0.6;
+                pt.el.style.transform = `translate(${driftX + pmX * pt.depth * 0.5}px, ${driftY + pmY * pt.depth * 0.5}px)`;
+            });
+            requestAnimationFrame(animP);
+        }
+        animP();
+    }
+
+    // Загрузка Three.js и портал
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src; s.onload = resolve; s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+
+    loadScript('https://unpkg.com/three@0.160.0/build/three.min.js')
+        .then(() => { console.log('✅ Three.js'); initPortal(); })
+        .catch(() => {
+            document.getElementById('portalContainer').classList.add('hidden');
+            document.getElementById('mainSite').classList.add('visible');
+            initSite();
+        });
+
+    function initPortal() {
+        const pc = document.getElementById('portalContainer');
+        const cv = document.getElementById('portalCanvas');
+        const pUI = document.getElementById('portalUI');
+        const pHint = document.getElementById('portalHint');
+        const pFB = document.getElementById('portalFinBtn');
+        const mS = document.getElementById('mainSite');
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050510);
+        scene.fog = new THREE.FogExp2(0x050510, 0.0001);
+
+        const cam = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 60);
+        cam.position.set(0, 1.5, 7);
+        cam.lookAt(0, 1.2, -3);
+
+        const rnd = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+        rnd.setSize(innerWidth, innerHeight);
+        rnd.setPixelRatio(Math.min(devicePixelRatio, 2));
+        rnd.toneMapping = THREE.ACESFilmicToneMapping;
+        rnd.toneMappingExposure = 1.2;
+
+        scene.add(new THREE.AmbientLight(0x1a1a40, 2));
+        const aL = new THREE.PointLight(0xFF6B35, 15, 20, 2);
+        aL.position.set(0, 2.5, -2);
+        scene.add(aL);
+
+        // Оранжевая арка портала
+        const pMat = new THREE.MeshStandardMaterial({ color: 0x1a1a30, roughness: 0.1, metalness: 0.8 });
+        const pillarGeo = new THREE.BoxGeometry(0.3, 5, 0.4);
+        const lPillar = new THREE.Mesh(pillarGeo, pMat);
+        lPillar.position.set(-2.5, 0, -2.5);
+        scene.add(lPillar);
+        const rPillar = new THREE.Mesh(pillarGeo, pMat);
+        rPillar.position.set(2.5, 0, -2.5);
+        scene.add(rPillar);
+
+        const archGeo = new THREE.TorusGeometry(2.5, 0.2, 16, 80, Math.PI);
+        const arch = new THREE.Mesh(archGeo, pMat);
+        arch.position.set(0, 3, -2.5);
+        scene.add(arch);
+
+        // Оранжевое свечение арки (неоновый эффект)
+        const glowRing = new THREE.Mesh(
+            new THREE.TorusGeometry(2.3, 0.04, 16, 200, Math.PI),
+            new THREE.MeshBasicMaterial({ color: 0xFF6B35, transparent: true, opacity: 0.8 })
+        );
+        glowRing.position.set(0, 2.8, -2.47);
+        scene.add(glowRing);
+
+        const glowRingOuter = new THREE.Mesh(
+            new THREE.TorusGeometry(2.65, 0.06, 16, 150, Math.PI),
+            new THREE.MeshBasicMaterial({ color: 0xFF8C5A, transparent: true, opacity: 0.25 })
+        );
+        glowRingOuter.position.set(0, 2.8, -2.49);
+        scene.add(glowRingOuter);
+
+        const glowRingFar = new THREE.Mesh(
+            new THREE.TorusGeometry(3.0, 0.1, 16, 100, Math.PI),
+            new THREE.MeshBasicMaterial({ color: 0xFFAA66, transparent: true, opacity: 0.08 })
+        );
+        glowRingFar.position.set(0, 2.8, -2.52);
+        scene.add(glowRingFar);
+
+        // Прожектора
+        const spotlight1 = new THREE.SpotLight(0xFF8C5A, 0, 35, Math.PI/5, 0.3, 1);
+        spotlight1.position.set(-3, 2.5, -2);
+        spotlight1.target.position.set(0, 1.5, -3.5);
+        scene.add(spotlight1); scene.add(spotlight1.target);
+
+        const spotlight2 = new THREE.SpotLight(0xFF8C5A, 0, 35, Math.PI/5, 0.3, 1);
+        spotlight2.position.set(3, 2.5, -2);
+        spotlight2.target.position.set(0, 1.5, -3.5);
+        scene.add(spotlight2); scene.add(spotlight2.target);
+
+        const spotlight3 = new THREE.SpotLight(0xFFAA66, 0, 30, Math.PI/6, 0.3, 1);
+        spotlight3.position.set(0, 3.5, -2.5);
+        spotlight3.target.position.set(0, 1, -3.5);
+        scene.add(spotlight3); scene.add(spotlight3.target);
+
+        // Текст из частиц с вихревой сборкой
+        const textGroup = new THREE.Group();
+        scene.add(textGroup);
+        const textMeshGroup = new THREE.Group();
+        textGroup.add(textMeshGroup);
+        textMeshGroup.position.set(0, 1.3, -3.5);
+
+        function createTextParticles(text, fontSize, yOffset, colorHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 2048;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${fontSize}px Inter, Manrope, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 1024, 256);
+            
+            const imgData = ctx.getImageData(0, 0, 2048, 512).data;
+            const particles = [];
+            const dotGeo = new THREE.SphereGeometry(0.02, 4, 4);
+            
+            const step = 3;
+            for (let y = 0; y < 512; y += step) {
+                for (let x = 0; x < 2048; x += step) {
+                    if (imgData[(y * 2048 + x) * 4 + 3] > 40) {
+                        const alpha = imgData[(y * 2048 + x) * 4 + 3] / 255;
+                        const mat = new THREE.MeshBasicMaterial({
+                            color: new THREE.Color(colorHex),
+                            transparent: true,
+                            opacity: 0
+                        });
+                        const dot = new THREE.Mesh(dotGeo, mat);
+                        dot.position.set((x / 2048 - 0.5) * 8, -(y / 512 - 0.5) * 2 + yOffset, 0);
+                        
+                        // Вихревая начальная позиция
+                        const startAngle = Math.random() * Math.PI * 2;
+                        const startRadius = 8 + Math.random() * 12;
+                        const vortexAngle = Math.random() * Math.PI * 2;
+                        
+                        dot.userData = {
+                            tx: dot.position.x,
+                            ty: dot.position.y,
+                            tz: dot.position.z,
+                            sx: Math.cos(startAngle) * startRadius + Math.cos(vortexAngle) * 3,
+                            sy: (Math.random() - 0.5) * 15,
+                            sz: Math.sin(startAngle) * startRadius + Math.sin(vortexAngle) * 3,
+                            delay: Math.random() * 2.5,
+                            assembled: false,
+                            baseOpacity: 0.5 + alpha * 0.5,
+                            vortexPhase: Math.random() * Math.PI * 2,
+                            vortexSpeed: 0.5 + Math.random() * 1
+                        };
+                        dot.position.set(dot.userData.sx, dot.userData.sy, dot.userData.sz);
+                        textMeshGroup.add(dot);
+                        particles.push(dot);
+                    }
+                }
+            }
+            return particles;
+        }
+
+        const unumParticles = createTextParticles('UNUM', 200, 0.7, '#FF6B35');
+        const subParticles = createTextParticles('АРХИТЕКТУРА ПРОСТРАНСТВА', 60, -0.4, '#FF8C5A');
+        const allTextParticles = [...unumParticles, ...subParticles];
+
+        // Инструменты
+        const toolGroup = new THREE.Group();
+        scene.add(toolGroup);
+        const tools = [];
+
+        function makeTrowel() {
+            const g = new THREE.Group();
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.14), new THREE.MeshStandardMaterial({color:0xCCCCCC,metalness:0.9,roughness:0.2,emissive:0x111111,emissiveIntensity:0.3}));
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.03,0.3), new THREE.MeshStandardMaterial({color:0xA0522D,roughness:0.6}));
+            handle.position.y = 0.17;
+            g.add(blade, handle);
+            return g;
+        }
+        function makeHammer() {
+            const g = new THREE.Group();
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.26,0.08,0.08), new THREE.MeshStandardMaterial({color:0x888888,metalness:0.95,roughness:0.15,emissive:0x111111,emissiveIntensity:0.3}));
+            const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.03,0.35), new THREE.MeshStandardMaterial({color:0xA0522D,roughness:0.6}));
+            handle.position.y = -0.2;
+            g.add(head, handle);
+            return g;
+        }
+        function makeLevel() {
+            const g = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.35,0.06,0.06), new THREE.MeshStandardMaterial({color:0xFF8C00,metalness:0.3,roughness:0.3,emissive:0x331100,emissiveIntensity:0.3}));
+            const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.02), new THREE.MeshStandardMaterial({color:0x00FF00,emissive:0x00FF00,emissiveIntensity:0.8}));
+            bubble.position.x = 0.08; body.add(bubble);
+            g.add(body);
+            return g;
+        }
+
+        const toolMakers = [makeTrowel, makeHammer, makeLevel];
+        for (let i = 0; i < 3; i++) {
+            const tool = toolMakers[i]();
+            const ang = (i / 3) * Math.PI * 2;
+            tool.position.set(Math.cos(ang) * 4.5, 1.6, Math.sin(ang) * 4.5 - 3.5);
+            tool.scale.set(1.5, 1.5, 1.5);
+            tool.userData = { ba: ang, r: 4.5, sp: 0.15 + Math.random() * 0.15, fp: Math.random() * Math.PI * 2, oy: 1.6 };
+            toolGroup.add(tool);
+            tools.push(tool);
+        }
+
+        // Фоновые геометрические объекты (кубы, сферы, арки)
+        const bgObjects = [];
+        for (let i = 0; i < 15; i++) {
+            const geoType = Math.floor(Math.random() * 3);
+            let geo, mat;
+            
+            if (geoType === 0) {
+                geo = new THREE.BoxGeometry(0.3 + Math.random() * 0.5, 0.3 + Math.random() * 0.5, 0.3 + Math.random() * 0.5);
+            } else if (geoType === 1) {
+                geo = new THREE.SphereGeometry(0.2 + Math.random() * 0.3, 8, 8);
+            } else {
+                geo = new THREE.TorusGeometry(0.2 + Math.random() * 0.3, 0.05, 8, 12);
+            }
+            
+            mat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color().setHSL(0.08 + Math.random() * 0.05, 0.5, 0.2 + Math.random() * 0.3),
+                roughness: 0.5,
+                metalness: 0.3,
+                transparent: true,
+                opacity: 0.4 + Math.random() * 0.3
+            });
+            
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(
+                (Math.random() - 0.5) * 16,
+                Math.random() * 8 - 2,
+                -2 + (Math.random() - 0.5) * 12
+            );
+            mesh.userData = {
+                speed: 0.1 + Math.random() * 0.3,
+                axis: Math.random() > 0.5 ? 'y' : 'x',
+                rotSpeed: 0.2 + Math.random() * 0.5,
+                floatAmp: 0.3 + Math.random() * 0.7,
+                floatSpeed: 0.3 + Math.random() * 0.5,
+                floatPhase: Math.random() * Math.PI * 2,
+                startY: mesh.position.y
+            };
+            scene.add(mesh);
+            bgObjects.push(mesh);
+        }
+
+        // Частицы фона
+        const ptGroup = new THREE.Group();
+        scene.add(ptGroup);
+        for (let i = 0; i < 100; i++) {
+            const m = new THREE.MeshBasicMaterial({
+                color: new THREE.Color().setHSL(0.08 + Math.random() * 0.05, 0.7, 0.5 + Math.random() * 0.4),
+                transparent: true,
+                opacity: Math.random() * 0.2
+            });
+            const p = new THREE.Mesh(new THREE.SphereGeometry(0.015, 4, 4), m);
+            p.position.set((Math.random() - 0.5) * 14, Math.random() * 7 - 2, -2 + (Math.random() - 0.5) * 10);
+            p.userData = { ph: Math.random() * Math.PI * 2, sp: 0.2 + Math.random() * 0.3, by: p.position.y };
+            ptGroup.add(p);
+        }
+
+        let prg = 0, trg = 0, ph = 'scroll', aSt = 0, asb = false;
+        let portalPulseIntensity = 0;
+
+        window.addEventListener('wheel', e => {
+            if (ph !== 'scroll') return;
+            e.preventDefault();
+            const oldTrg = trg;
+            trg = Math.min(1, Math.max(0, trg + e.deltaY * 0.0015));
+            if (trg !== oldTrg) {
+                portalPulseIntensity = Math.abs(trg - oldTrg) * 15;
+            }
+        }, { passive: false });
+
+        let tY = 0;
+        window.addEventListener('touchstart', e => { if (ph === 'scroll') tY = e.touches[0].clientY; });
+        window.addEventListener('touchmove', e => {
+            if (ph !== 'scroll') return;
+            e.preventDefault();
+            const oldTrg = trg;
+            trg = Math.min(1, Math.max(0, trg + (tY - e.touches[0].clientY) * 0.002));
+            if (trg !== oldTrg) {
+                portalPulseIntensity = Math.abs(trg - oldTrg) * 15;
+            }
+            tY = e.touches[0].clientY;
+        }, { passive: false });
+
+        function startAssembly() {
+            ph = 'assembling';
+            aSt = performance.now();
+            pUI.style.opacity = '0';
+            aL.intensity = 50;
+            allTextParticles.forEach(p => { p.userData.assembled = false; });
+        }
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+            const t = time * 0.001;
+
+            // Затухание пульсации
+            portalPulseIntensity *= 0.95;
+
+            if (ph === 'scroll') {
+                prg += (trg - prg) * 0.06;
+                
+                if (prg < 0.35) pHint.textContent = 'Прокрутите чтобы войти';
+                else if (prg < 0.75) pHint.textContent = 'Ещё немного...';
+                else pHint.textContent = 'Приготовьтесь...';
+                
+                cam.position.z = 7 - prg * 16;
+                cam.position.y = 1.5 - prg * 0.5;
+                cam.lookAt(0, 1.2, cam.position.z - 9);
+                
+                // Пульсация арки при скролле
+                const glowBoost = 1 + portalPulseIntensity * 2;
+                aL.intensity = 15 + portalPulseIntensity * 5 + Math.sin(t * 3) * 3;
+                glowRing.material.opacity = (0.6 + prg * 0.4) * glowBoost;
+                glowRingOuter.material.opacity = (0.2 + prg * 0.2) * glowBoost;
+                glowRingFar.material.opacity = (0.06 + prg * 0.04) * glowBoost;
+                
+                arch.visible = prg < 0.7;
+                lPillar.visible = prg < 0.7;
+                rPillar.visible = prg < 0.7;
+                glowRing.visible = prg < 0.7;
+                glowRingOuter.visible = prg < 0.7;
+                glowRingFar.visible = prg < 0.7;
+                
+                // Ускорение фоновых частиц при скролле
+                ptGroup.children.forEach(p => {
+                    p.position.y = p.userData.by + Math.sin(t * 3 + p.userData.ph + prg * 10) * (0.01 + prg * 0.05);
+                });
+                
+                if (prg > 0.9 && ph === 'scroll') startAssembly();
+            }
+
+            if (ph === 'assembling') {
+                const el = (time - aSt) / 1000;
+                cam.position.lerp(new THREE.Vector3(0, 0.8, 1.8), 0.04);
+                cam.lookAt(0, 1.3, -5);
+
+                arch.visible = false;
+                lPillar.visible = false;
+                rPillar.visible = false;
+                glowRing.visible = false;
+                glowRingOuter.visible = false;
+                glowRingFar.visible = false;
+
+                allTextParticles.forEach(p => {
+                    if (el > p.userData.delay) {
+                        const progress = Math.min(1, (el - p.userData.delay) * 1.5);
+                        
+                        // Вихревая траектория
+                        const vortex = Math.sin(progress * Math.PI * 3 + p.userData.vortexPhase) * (1 - progress) * 0.5;
+                        const spiralX = Math.cos(progress * Math.PI * 4 + p.userData.vortexPhase) * (1 - progress) * 0.3;
+                        const spiralZ = Math.sin(progress * Math.PI * 4 + p.userData.vortexPhase) * (1 - progress) * 0.3;
+                        
+                        const ease = 1 - Math.pow(1 - progress, 3);
+                        p.position.x = p.userData.sx + (p.userData.tx - p.userData.sx) * ease + vortex + spiralX;
+                        p.position.y = p.userData.sy + (p.userData.ty - p.userData.sy) * ease + vortex * 0.5;
+                        p.position.z = p.userData.sz + (p.userData.tz - p.userData.sz) * ease + spiralZ;
+                        p.material.opacity = Math.min(p.userData.baseOpacity, progress * 1.5 * p.userData.baseOpacity);
+                        
+                        if (progress > 0.95 && !p.userData.assembled) {
+                            p.userData.assembled = true;
+                            if (Math.random() < 0.02) playSound('brick');
+                        }
+                    }
+                });
+
+                tools.forEach(tl => { tl.rotation.y += 0.025; tl.rotation.z += 0.015; });
+
+                if (el > 3.5 && !asb) {
+                    asb = true;
+                    ph = 'assembled';
+                    pFB.classList.add('show');
+                    
+                    // Финальная вспышка
+                    aL.intensity = 80;
+                    glowRing.visible = true;
+                    glowRingOuter.visible = true;
+                    glowRingFar.visible = true;
+                    glowRing.material.opacity = 1;
+                    glowRingOuter.material.opacity = 0.5;
+                    glowRingFar.material.opacity = 0.2;
+                    
+                    setTimeout(() => {
+                        aL.intensity = 25;
+                        glowRing.material.opacity = 0.7;
+                        glowRingOuter.material.opacity = 0.3;
+                    }, 400);
+                    
+                    spotlight1.intensity = 18;
+                    spotlight2.intensity = 18;
+                    spotlight3.intensity = 12;
+                }
+            }
+
+            if (ph === 'assembled') {
+                tools.forEach((tl, i) => {
+                    const a = tl.userData.ba + t * tl.userData.sp;
+                    tl.position.x = Math.cos(a) * tl.userData.r;
+                    tl.position.z = Math.sin(a) * tl.userData.r - 3.5;
+                    tl.position.y = tl.userData.oy + Math.sin(t * 1.5 + tl.userData.fp) * 0.4;
+                    tl.rotation.y += 0.01;
+                    tl.rotation.x = Math.sin(t * 0.8 + i) * 0.2;
+                    tl.rotation.z += 0.008;
+                });
+
+                textMeshGroup.position.y = 1.3 + Math.sin(t * 1.2) * 0.06;
+
+                const glowIntensity = 0.7 + Math.sin(t * 2) * 0.15;
+                spotlight1.intensity = 18 * glowIntensity;
+                spotlight2.intensity = 18 * glowIntensity;
+                spotlight3.intensity = 12 * glowIntensity;
+                glowRing.material.opacity = 0.65 * glowIntensity;
+                glowRingOuter.material.opacity = 0.25 * glowIntensity;
+                glowRingFar.material.opacity = 0.1 * glowIntensity;
+            }
+
+            // Анимация фоновых объектов
+            bgObjects.forEach(obj => {
+                if (obj.userData.axis === 'y') {
+                    obj.rotation.y += obj.userData.rotSpeed * 0.01;
+                } else {
+                    obj.rotation.x += obj.userData.rotSpeed * 0.01;
+                }
+                obj.position.y = obj.userData.startY + Math.sin(t * obj.userData.floatSpeed + obj.userData.floatPhase) * obj.userData.floatAmp;
+            });
+
+            ptGroup.children.forEach(p => {
+                p.position.y = p.userData.by + Math.sin(t * 2 + p.userData.ph) * 0.01;
+            });
+
+            rnd.render(scene, cam);
+        }
+        requestAnimationFrame(animate);
+
+        window.addEventListener('resize', () => {
+            cam.aspect = innerWidth / innerHeight;
+            cam.updateProjectionMatrix();
+            rnd.setSize(innerWidth, innerHeight);
+        });
+
+        document.getElementById('portalSkipBtn').addEventListener('click', () => {
+            if (ph === 'scroll') { trg = 1; prg = 1; startAssembly(); }
+        });
+        document.getElementById('portalEnterBtn').addEventListener('click', () => {
+            pc.style.opacity = '0';
+            setTimeout(() => { pc.classList.add('hidden'); mS.classList.add('visible'); initSite(); }, 800);
+        });
+    }
+
+    function initSite() {
+        // Сплит-анимация заголовка
+        document.querySelectorAll('.split-text').forEach(el => {
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        el.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.5 });
+            observer.observe(el);
+        });
+        
+        // Автоматически показываем сплит-текст в hero через секунду
+        setTimeout(() => {
+            document.querySelectorAll('.hero .split-text').forEach(el => el.classList.add('visible'));
+        }, 1000);
+
+        // Fade-in секций
+        document.querySelectorAll('.fade-in-section').forEach(s => {
+            new IntersectionObserver(e => e.forEach(en => { if (en.isIntersecting) en.target.classList.add('is-visible'); }), { threshold: 0.1 }).observe(s);
+        });
+
+        // 3D тильт для карточек
+        function initTilt() {
+            document.querySelectorAll('.advantage-card, .style-card, .review-card').forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const rotateX = (y - centerY) / centerY * -8;
+                    const rotateY = (x - centerX) / centerX * 8;
+                    
+                    card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+                });
+                
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateY(0)';
+                });
+            });
+        }
+        initTilt();
+
+        // Счётчики с анимацией
+        document.querySelectorAll('.stat-number').forEach(el => {
+            const dt = parseInt(el.getAttribute('data-target'));
+            if (isNaN(dt)) return;
+            new IntersectionObserver(e => e.forEach(en => {
+                if (en.isIntersecting) {
+                    const st = performance.now();
+                    function uc(ct) {
+                        const pr = Math.min((ct - st) / 2000, 1);
+                        const easePr = 1 - Math.pow(1 - pr, 3);
+                        const val = Math.floor(easePr * dt);
+                        el.textContent = dt === 98 ? val + '%' : val + '+';
+                        if (pr < 1) requestAnimationFrame(uc);
+                    }
+                    requestAnimationFrame(uc);
+                }
+            }), { threshold: 0.5 }).observe(el);
+        });
+
+        // Process timeline с прогресс-баром
+        const timeline = document.getElementById('processTimeline');
+        const steps = document.querySelectorAll('.process-step');
+        
+        if (timeline && steps.length > 0) {
+            const timelineLine = timeline.querySelector('::before');
+            
+            function updateTimeline() {
+                const timelineRect = timeline.getBoundingClientRect();
+                const windowHeight = window.innerHeight;
+                const triggerPoint = windowHeight * 0.7;
+                
+                let totalHeight = 0;
+                steps.forEach(step => {
+                    const stepRect = step.getBoundingClientRect();
+                    if (stepRect.top < triggerPoint) {
+                        step.classList.add('active');
+                    } else {
+                        step.classList.remove('active');
+                    }
+                    
+                    if (stepRect.top < windowHeight && stepRect.bottom > 0) {
+                        totalHeight += stepRect.height;
+                    }
+                });
+                
+                // Обновляем высоту линии
+                const scrolledPast = Math.max(0, triggerPoint - timelineRect.top);
+                const maxHeight = timeline.scrollHeight;
+                const progress = Math.min(1, scrolledPast / (maxHeight * 0.9));
+                
+                timeline.style.setProperty('--line-height', (progress * 100) + '%');
+                if (timeline.querySelector('::before') === null) {
+                    timeline.style.setProperty('--line-height-custom', (progress * 100) + '%');
+                }
+            }
+            
+            // CSS custom property для высоты линии
+            const styleSheet = document.createElement('style');
+            styleSheet.textContent = `
+                .process-timeline::before {
+                    height: var(--line-height, 0%) !important;
+                }
+            `;
+            document.head.appendChild(styleSheet);
+            
+            window.addEventListener('scroll', updateTimeline);
+            updateTimeline();
+        }
+
+        // Gallery filter
+        document.querySelectorAll('.filter-btn').forEach(b => b.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+            const f = b.getAttribute('data-filter');
+            document.querySelectorAll('.gallery-item').forEach(i => {
+                i.style.display = (f === 'all' || i.getAttribute('data-category') === f) ? 'block' : 'none';
+            });
+            playSound('click');
+        }));
+
+        // FAQ с улучшенной анимацией
+        document.querySelectorAll('.faq-item').forEach(i => {
+            i.querySelector('.faq-question').addEventListener('click', () => {
+                const ia = i.classList.contains('active');
+                document.querySelectorAll('.faq-item').forEach(x => {
+                    x.classList.remove('active');
+                    x.querySelector('.faq-answer').style.maxHeight = null;
+                });
+                if (!ia) {
+                    i.classList.add('active');
+                    const answer = i.querySelector('.faq-answer');
+                    answer.style.maxHeight = answer.scrollHeight + 'px';
+                    playSound('pop');
+                }
+            });
+        });
+
+        // Mobile menu
+        const mb = document.getElementById('mobileMenuBtn');
+        const mn = document.getElementById('mobileNav');
+        if (mb && mn) {
+            mb.addEventListener('click', () => {
+                const isActive = mn.classList.contains('active');
+                if (isActive) {
+                    mb.classList.remove('active');
+                    mn.classList.remove('active');
+                    document.body.style.overflow = '';
+                } else {
+                    mb.classList.add('active');
+                    mn.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                }
+            });
+            mn.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+                mb.classList.remove('active');
+                mn.classList.remove('active');
+                document.body.style.overflow = '';
+            }));
+        }
+
+        // Калькулятор с анимацией цены
+        const tp = document.getElementById('totalPrice');
+        const pl = document.getElementById('priceLabelType');
+        const mt = document.getElementById('materialsToggle');
+        let mi = false;
+        let previousPrice = null;
+
+        const prices = {
+            apartment: { rough: 7500, cosmetic: 5500, capital: 9500, design: 13000 },
+            house: { rough: 8500, cosmetic: 6500, capital: 10500, design: 14000 },
+            office: { rough: 6500, cosmetic: 5000, capital: 8500, design: 11500 }
+        };
+        const cityCoef = { krasnodar: 1, novorossiysk: 1, gelendzhik: 1.2, anapa: 1.25, sochi: 1.3 };
+
+        function updatePrice() {
+            const area = parseInt(document.getElementById('areaSlider')?.value) || 50;
+            const city = document.getElementById('citySelect')?.value || 'krasnodar';
+            const type = document.getElementById('propertyType')?.value || 'apartment';
+            const repair = document.getElementById('repairType')?.value || 'capital';
+            const base = (prices[type] && prices[type][repair]) ? prices[type][repair] : 8000;
+            const coef = cityCoef[city] || 1;
+            let total = area * base * coef;
+            if (mi) total = Math.round(total * 1.8);
+            
+            const demolition = document.getElementById('serviceDemolition');
+            const individualDesign = document.getElementById('serviceIndividualDesign');
+            if (demolition && demolition.checked) total += parseInt(demolition.dataset.price);
+            if (individualDesign && individualDesign.checked) total += parseInt(individualDesign.dataset.price);
+            
+            const newPrice = Math.round(total);
+            
+            if (previousPrice !== null && previousPrice !== newPrice && tp) {
+                tp.classList.add('updating');
+                setTimeout(() => tp.classList.remove('updating'), 500);
+                playSound('pop');
+            }
+            
+            if (tp) tp.textContent = newPrice.toLocaleString('ru-RU') + ' ₽';
+            previousPrice = newPrice;
+        }
+
+        document.getElementById('areaSlider')?.addEventListener('input', (e) => {
+            const av = document.getElementById('areaValue');
+            if (av) {
+                av.textContent = e.target.value + ' м²';
+                av.style.transform = 'scale(1.3)';
+                setTimeout(() => av.style.transform = 'scale(1)', 200);
+            }
+            updatePrice();
+        });
+        document.getElementById('citySelect')?.addEventListener('change', updatePrice);
+        document.getElementById('propertyType')?.addEventListener('change', updatePrice);
+        document.getElementById('repairType')?.addEventListener('change', updatePrice);
+        document.getElementById('serviceDemolition')?.addEventListener('change', updatePrice);
+        document.getElementById('serviceIndividualDesign')?.addEventListener('change', updatePrice);
+
+        window.toggleMaterials = function() {
+            mi = !mi;
+            mt?.classList.toggle('active', mi);
+            if (pl) pl.textContent = mi ? 'работ + материалов' : 'работ';
+            updatePrice();
+            playSound('click');
+        };
+        mt?.addEventListener('click', window.toggleMaterials);
+
+        // Таймер с анимацией
+        let hh = 24, mm = 0, ss = 0;
+        const hoursEl = document.getElementById('hours');
+        const minutesEl = document.getElementById('minutes');
+        const secondsEl = document.getElementById('seconds');
+        
+        function updateTimerDisplay() {
+            if (hoursEl) {
+                if (hoursEl.textContent !== String(hh).padStart(2, '0')) {
+                    hoursEl.classList.add('pop');
+                    setTimeout(() => hoursEl.classList.remove('pop'), 300);
+                }
+                hoursEl.textContent = String(hh).padStart(2, '0');
+            }
+            if (minutesEl) {
+                if (minutesEl.textContent !== String(mm).padStart(2, '0')) {
+                    minutesEl.classList.add('pop');
+                    setTimeout(() => minutesEl.classList.remove('pop'), 300);
+                }
+                minutesEl.textContent = String(mm).padStart(2, '0');
+            }
+            if (secondsEl) {
+                secondsEl.classList.add('pop');
+                setTimeout(() => secondsEl.classList.remove('pop'), 300);
+                secondsEl.textContent = String(ss).padStart(2, '0');
+            }
+        }
+        
+        setInterval(() => {
+            if (ss > 0) ss--;
+            else if (mm > 0) { mm--; ss = 59; }
+            else if (hh > 0) { hh--; mm = 59; ss = 59; }
+            updateTimerDisplay();
+        }, 1000);
+
+        // Умный поиск с анимацией AI-ассистента
+        const projectsDB = [
+            { id: 1, title: "Светлая кухня-гостиная", room: "кухня", style: "минимализм", area: 18, description: "Кухня-гостиная в стиле минимализм с островом", image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect fill='%23f5f0eb' width='400' height='200'/%3E%3Ctext x='200' y='110' text-anchor='middle' fill='%23999' font-size='16'%3EКухня-гостиная%3C/text%3E%3C/svg%3E" },
+            { id: 2, title: "Ванная с мрамором", room: "ванная", style: "классика", area: 6, description: "Ванная с итальянским мрамором и золотой фурнитурой", image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect fill='%23f8f6f4' width='400' height='200'/%3E%3Ctext x='200' y='110' text-anchor='middle' fill='%23999' font-size='16'%3EВанная с мрамором%3C/text%3E%3C/svg%3E" },
+            { id: 3, title: "Гостиная лофт", room: "гостиная", style: "лофт", area: 24, description: "Гостиная с кирпичной стеной и высокими потолками", image: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect fill='%234a4a4a' width='400' height='200'/%3E%3Ctext x='200' y='110' text-anchor='middle' fill='%23ccc' font-size='16'%3EГостиная лофт%3C/text%3E%3C/svg%3E" }
+        ];
+
+        const searchInput = document.getElementById('smartSearchInput');
+        const resultsContainer = document.getElementById('searchResults');
+        const submitBtn = document.getElementById('searchSubmitBtn');
+
+        function smartSearch(query) {
+            if (!query || query.trim().length < 2) {
+                if (resultsContainer) resultsContainer.innerHTML = '';
+                return;
+            }
+            
+            // Показать анимацию поиска
+            if (submitBtn) submitBtn.classList.add('searching');
+            
+            setTimeout(() => {
+                if (submitBtn) submitBtn.classList.remove('searching');
+                
+                const q = query.toLowerCase().trim();
+                const keywords = q.split(' ').filter(w => w.length > 1);
+                const results = projectsDB.map(p => {
+                    let score = 0;
+                    const st = `${p.title} ${p.room} ${p.style} ${p.description}`.toLowerCase();
+                    keywords.forEach(k => { if (st.includes(k)) score += 3; if (p.title.toLowerCase().includes(k)) score += 5; });
+                    return { project: p, score };
+                }).filter(r => r.score > 0).sort((a, b) => b.score - a.score);
+
+                if (results.length === 0) {
+                    if (resultsContainer) resultsContainer.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);"><p>🔍 Ничего не найдено</p><p style="font-size:12px;">Попробуйте изменить запрос</p></div>';
+                } else {
+                    const cards = results.map((r, i) => `
+                        <div class="search-result-card" style="animation-delay:${i*0.1}s;">
+                            <div style="height:180px;overflow:hidden;">
+                                <img src="${r.project.image}" alt="${r.project.title}" style="width:100%;height:100%;object-fit:cover;transition:transform 0.5s;">
+                            </div>
+                            <div style="padding:18px;">
+                                <h3 style="font-size:17px;">${r.project.title}</h3>
+                                <p style="color:var(--text-secondary);font-size:12px;">${r.project.description}</p>
+                                <span style="display:inline-block;margin-top:8px;background:rgba(255,107,53,0.15);color:var(--accent);padding:4px 10px;border-radius:10px;font-size:10px;">${r.project.room} • ${r.project.style}</span>
+                            </div>
+                        </div>`).join('');
+                    if (resultsContainer) resultsContainer.innerHTML = `
+                        <div style="font-size:14px;color:var(--text-secondary);margin-bottom:18px;">
+                            🤖 Найдено: <strong style="color:var(--accent);">${results.length}</strong> проектов
+                        </div>
+                        <div style="display:grid;gap:14px;">${cards}</div>`;
+                }
+                playSound('pop');
+            }, 800);
+        }
+
+        submitBtn?.addEventListener('click', () => smartSearch(searchInput?.value));
+        searchInput?.addEventListener('keypress', e => {
+            if (e.key === 'Enter') smartSearch(searchInput.value);
+        });
+        document.querySelectorAll('.hint-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                if (searchInput) searchInput.value = chip.dataset.hint;
+                smartSearch(chip.dataset.hint);
+                playSound('click');
+            });
+        });
+
+        // Cookie
+        const cookieBanner = document.getElementById('cookieBanner');
+        const cookieAccept = document.getElementById('cookieAccept');
+        if (localStorage.getItem('cookiesAccepted')) {
+            if (cookieBanner) cookieBanner.style.display = 'none';
+        }
+        cookieAccept?.addEventListener('click', () => {
+            localStorage.setItem('cookiesAccepted', 'true');
+            if (cookieBanner) cookieBanner.style.display = 'none';
+        });
+
+        // Плавный скролл
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        // Header scroll
+        window.addEventListener('scroll', () => {
+            document.getElementById('header')?.classList.toggle('scrolled', scrollY > 50);
+        });
+
+        // Инициализация Hero 3D-сцены на десктопе
+        if (window.innerWidth >= 1024 && typeof THREE !== 'undefined') {
+            initHeroScene();
+        }
+
+        function initHeroScene() {
+            const heroVisual = document.getElementById('heroVisual');
+            if (!heroVisual) return;
+            
+            // Создаем canvas для hero
+            const heroCanvas = document.createElement('canvas');
+            heroCanvas.style.width = '500px';
+            heroCanvas.style.height = '500px';
+            heroVisual.appendChild(heroCanvas);
+            
+            const hScene = new THREE.Scene();
+            const hCam = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
+            hCam.position.set(0, 0, 8);
+            hCam.lookAt(0, 0, 0);
+            
+            const hRnd = new THREE.WebGLRenderer({ canvas: heroCanvas, antialias: true, alpha: true });
+            hRnd.setSize(500, 500);
+            hRnd.setClearColor(0x000000, 0);
+            
+            // Строительные блоки
+            const materials = [];
+            const blockGroup = new THREE.Group();
+            
+            const blockGeos = [
+                new THREE.BoxGeometry(0.6, 0.3, 0.4),
+                new THREE.BoxGeometry(0.4, 0.5, 0.3),
+                new THREE.BoxGeometry(0.3, 0.6, 0.4),
+                new THREE.BoxGeometry(0.2, 0.2, 0.6),
+                new THREE.CylinderGeometry(0.15, 0.15, 0.5, 8)
+            ];
+            
+            const blockColors = [0xFF6B35, 0xFF8C5A, 0xE55A2B, 0xCCCCCC, 0x888888];
+            
+            for (let i = 0; i < 25; i++) {
+                const geo = blockGeos[Math.floor(Math.random() * blockGeos.length)];
+                const mat = new THREE.MeshStandardMaterial({
+                    color: blockColors[Math.floor(Math.random() * blockColors.length)],
+                    roughness: 0.3,
+                    metalness: 0.2,
+                    transparent: true,
+                    opacity: 0.7 + Math.random() * 0.3
+                });
+                const block = new THREE.Mesh(geo, mat);
+                
+                const phi = Math.random() * Math.PI * 2;
+                const theta = Math.random() * Math.PI;
+                const r = 2.5 + Math.random() * 2;
+                
+                block.position.x = r * Math.sin(theta) * Math.cos(phi);
+                block.position.y = r * Math.sin(theta) * Math.sin(phi);
+                block.position.z = r * Math.cos(theta);
+                
+                block.userData = {
+                    baseX: block.position.x,
+                    baseY: block.position.y,
+                    baseZ: block.position.z,
+                    rotSpeed: 0.2 + Math.random() * 0.5,
+                    floatSpeed: 0.3 + Math.random() * 0.5,
+                    floatAmp: 0.1 + Math.random() * 0.3,
+                    phase: Math.random() * Math.PI * 2
+                };
+                
+                blockGroup.add(block);
+            }
+            
+            hScene.add(blockGroup);
+            
+            // Освещение
+            hScene.add(new THREE.AmbientLight(0x333333, 1.5));
+            const hLight = new THREE.PointLight(0xFF6B35, 3, 15);
+            hLight.position.set(3, 3, 3);
+            hScene.add(hLight);
+            const hLight2 = new THREE.PointLight(0xFF8C5A, 1.5, 10);
+            hLight2.position.set(-3, -2, -3);
+            hScene.add(hLight2);
+            
+            let mouseX = 0, mouseY = 0;
+            document.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            });
+            
+            function animateHero(time) {
+                requestAnimationFrame(animateHero);
+                const t = time * 0.001;
+                
+                blockGroup.rotation.y += 0.003;
+                blockGroup.rotation.x = mouseY * 0.5;
+                
+                blockGroup.children.forEach(block => {
+                    block.rotation.x += block.userData.rotSpeed * 0.01;
+                    block.rotation.y += block.userData.rotSpeed * 0.008;
+                    block.position.y = block.userData.baseY + Math.sin(t * block.userData.floatSpeed + block.userData.phase) * block.userData.floatAmp;
+                });
+                
+                hRnd.render(hScene, hCam);
+            }
+            requestAnimationFrame(animateHero);
+        }
+
+        updatePrice();
+    }
+})();
+</script>
+<!-- ==================== АДМИН-ПАНЕЛЬ ==================== -->
+<button id="adminToggle" style="
+    position: fixed; bottom: 20px; right: 20px; z-index: 10000;
+    width: 50px; height: 50px; border-radius: 50%;
+    background: rgba(255,107,53,0.9); color: #fff; border: none;
+    font-size: 24px; cursor: pointer; box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+" title="Админ-панель" onclick="toggleAdmin()">⚙️</button>
+
+<div id="adminPanel" style="
+    display: none;
+    position: fixed; top: 0; right: 0; width: 400px; max-width: 100%; height: 100vh;
+    background: rgba(10,10,15,0.98); backdrop-filter: blur(30px);
+    z-index: 10001; border-left: 1px solid rgba(255,107,53,0.3);
+    padding: 30px; overflow-y: auto; font-family: 'Inter', sans-serif;
+    color: #fff;
+">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;">
+        <h2 style="color:#FF6B35;font-size:20px;">⚙️ Загрузка фото</h2>
+        <button onclick="toggleAdmin()" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;">✕</button>
+    </div>
+
+    <input type="file" id="photoInput" accept="image/*" multiple 
+        style="width:100%;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,107,53,0.3);border-radius:10px;color:#fff;margin-bottom:10px;">
+    
+    <input type="text" id="photoTitle" placeholder="Название проекта" 
+        style="width:100%;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;margin-bottom:10px;">
+    
+    <input type="text" id="photoArea" placeholder="Площадь (65 м²)" 
+        style="width:100%;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;margin-bottom:10px;">
+    
+    <select id="photoCategory" 
+        style="width:100%;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;margin-bottom:10px;">
+        <option value="design1" style="background:#1a1a1a;">Дизайн 1 (Классика)</option>
+        <option value="design2" style="background:#1a1a1a;">Дизайн 2 (Индустриальный)</option>
+        <option value="design3" style="background:#1a1a1a;">Дизайн 3 (Минимализм)</option>
+    </select>
+
+    <div id="uploadProgress" style="display:none;margin-bottom:10px;">
+        <div style="background:rgba(255,255,255,0.1);border-radius:10px;height:6px;">
+            <div id="progressBar" style="width:0%;height:100%;background:linear-gradient(90deg,#E55A2B,#FF6B35);transition:width 0.3s;"></div>
+        </div>
+        <p id="progressText" style="color:#FF6B35;font-size:11px;margin-top:5px;">0%</p>
+    </div>
+
+    <button onclick="uploadPhotos()" 
+        style="width:100%;padding:14px;background:linear-gradient(135deg,#E55A2B,#FF6B35);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:20px;">
+        Загрузить фото
+    </button>
+
+    <div id="adminPhotoList"></div>
+</div>
+
+<!-- Загрузка фото через ImgBB + Supabase -->
+<script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'
+
+    const SUPABASE_URL = 'https://wokewbiddncncifdgbfd.supabase.co'
+    const SUPABASE_ANON_KEY = 'sb_publishable_SObAypx-sZIFEmktrDKLBA_5TzDkrkI'
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    const IMGBB_API_KEY = 'a532c53229970376b37d4b49b59d5ee3'
+
+    console.log('✅ Готово (ImgBB + Supabase)')
+
+    async function loadGallery() {
+        const { data, error } = await supabase.from('photos').select('*').order('created_at', { ascending: false }).limit(50)
+        if (error || !data?.length) return
+        const grid = document.querySelector('.gallery-grid')
+        if (!grid) return
+        grid.innerHTML = data.map(p => `
+            <div class="gallery-item" data-category="${p.category || ''}">
+                <div class="gallery-item-inner" style="background-image:url('${p.image_url}');background-size:cover;background-position:center;"></div>
+                <div class="gallery-overlay"><span>${p.title || ''}</span><small>${p.area || ''}</small></div>
+            </div>
+        `).join('')
+    }
+
+    window.uploadPhotos = async function() {
+        const fileInput = document.getElementById('photoInput')
+        const title = document.getElementById('photoTitle')?.value.trim() || 'Без названия'
+        const area = document.getElementById('photoArea')?.value.trim() || ''
+        const category = document.getElementById('photoCategory')?.value || 'design1'
+        if (!fileInput?.files.length) return alert('Выберите фото')
+        for (const file of fileInput.files) {
+            const formData = new FormData()
+            formData.append('image', file)
+            try {
+                const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: 'POST', body: formData })
+                const json = await res.json()
+                if (!json.success) { alert('Ошибка ImgBB'); continue }
+                await supabase.from('photos').insert({ title, area, category, image_url: json.data.url })
+            } catch (err) { alert('Ошибка: ' + err.message) }
+        }
+        fileInput.value = ''
+        document.getElementById('photoTitle').value = ''
+        document.getElementById('photoArea').value = ''
+        loadGallery()
+        alert('✅ Готово!')
+    }
+
+    window.deletePhoto = async function(url) {
+        if (!confirm('Удалить?')) return
+        await supabase.from('photos').delete().eq('image_url', url)
+        loadGallery()
+    }
+
+    window.toggleAdmin = function() {
+        const p = document.getElementById('adminPanel'), b = document.getElementById('adminToggle')
+        if (!p || !b) return
+        const o = p.style.display === 'block'
+        p.style.display = o ? 'none' : 'block'
+        b.textContent = o ? '⚙️' : '✕'
+    }
+
+    window.filterGallery = function(cat) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'))
+        document.querySelectorAll('.gallery-item').forEach(item => {
+            item.style.display = (cat === 'all' || item.dataset.category === cat) ? 'block' : 'none'
+        })
+    }
+
+    loadGallery()
+</script>
+
+<!-- Лайтбокс -->
+<div id="lightbox" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);z-index:20000;justify-content:center;align-items:center;" onclick="this.style.display='none'">
+    <span style="position:absolute;top:20px;right:30px;color:#fff;font-size:40px;cursor:pointer;">✕</span>
+    <img id="lightboxImg" style="max-width:90%;max-height:90%;object-fit:contain;border-radius:10px;">
+</div>
+<script>
+(function() {
+    var lb = document.getElementById('lightbox');
+    var lbImg = document.getElementById('lightboxImg');
+    document.addEventListener('click', function(e) {
+        var item = e.target.closest('.gallery-item');
+        if (!item) return;
+        var inner = item.querySelector('.gallery-item-inner');
+        if (!inner) return;
+        var bg = getComputedStyle(inner).backgroundImage;
+        var url = bg.replace(/url\(["']?/, '').replace(/["']?\)/, '');
+        if (url && url !== 'none' && url !== 'initial') {
+            lbImg.src = url;
+            lb.style.display = 'flex';
+        }
+    });
+})();
+</script>
+
+</body>
+</html>
